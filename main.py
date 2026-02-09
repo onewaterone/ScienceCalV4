@@ -45,7 +45,7 @@ class cal:
                  ):
         self.mode=mode
         self.number=0
-        self.calComplete=['+','-','*','/','^','<']
+        self.calComplete=['+','>','*','/','^','<']  #> is -
         self.var={}     #{name:value}
         self.cpuCount=0
         self.codelist=[]
@@ -53,9 +53,6 @@ class cal:
         self.rest=False
         return None
     def isNumber(self,data,maxl=1):
-        if len(data)>=maxl and maxl!=-1:
-                #raise AttributeError("Max len is 1")
-                pass
         if type(data)==ptype.String:
             try:
                 if data=="0":
@@ -77,7 +74,7 @@ class cal:
         for i in range(len(inputM)):
             keyword.append(inputM[i])
         for i in range(len(keyword)):
-            if self.isNumber(keyword[i]) or keyword[i]=='.':
+            if self.isNumber(keyword[i]) or keyword[i]=='.' or keyword[i]=='-':
                 logger.debug(str(INT))
                 logger.debug(str(INTC))
                 if AP==False:
@@ -172,7 +169,7 @@ class cal:
                             INT[i]=o1
                             INT.pop(i-1)
                             INT.pop(i)
-                        elif INT[i]=='-':
+                        elif INT[i]=='>':
                             a1=float(INT[i-1])
                             a2=float(INT[i+1])
                             o1=a1-a2
@@ -195,7 +192,7 @@ class cal:
                         INT[i]=o1
                         INT.pop(i-1)
                         INT.pop(i)
-                    elif INT[i]=='-':
+                    elif INT[i]=='>':
                         a1=float(INT[i-1])
                         a2=float(INT[i+1])
                         o1=a1-a2
@@ -363,30 +360,44 @@ class cal:
             logger.info('$lop <number>    -    change cpu count -> <number> (P.S it is like goto)')
             logger.info('$toc <filename>  -    use code mode run <filename>(will save runing var to end)')
             logger.info('$ext <number>    -    set exit code = <number> and exit')
+            logger.info('#############Symbol##############')
+            logger.info('+     ->(math) +')
+            logger.info('>     ->(math) -')
+            logger.info('*     ->(math) X')
+            logger.info('/     ->(math) /')
+            logger.info('^     ->(math) bow')
+            logger.info('<     ->(math) sqrt')
             return "help"
         v=""
         n=0
+        ec=0
         if inp[0]!='$':
             for i in range(len(inp)):
                 s=0
-                if len(inp[i])==1:
+                if True:
                         try:
-                            if inp[i]!='.':
+                            if inp[i]!='.' and inp[i]!='-':
                                 int(inp[i])
                                 n=n+1
                             v=v+" "
                         except ValueError:
+                            logger.debug(i)
                             for j in range(len(self.calComplete)):
-                                if inp[i]==self.calComplete[j]:
+                                logger.debug(j)
+                                logger.debug(self.calComplete)
+                                logger.debug(inp[i])
+                                logger.debug(self.calComplete[j])
+                                if inp[i]==self.calComplete[j] or inp[i]=='-':
                                     s=s+1
                             if s==0:
                                 logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
+                                ec=ec+1
                                 v=v+"^"
                             else:
                                 v=v+" "
-            if n!=len(inp)-1:
-                logger.error("At error as "+inp)
-                logger.error("            "+v)
+            if n!=len(inp)-1 and ec>0:
+                logger.error("[At error as "+inp+"]")
+                logger.error("[            "+v+"]")
             o=self.conut(inp)[0]
         else:
             self.symbolComplete(inp)
@@ -432,5 +443,12 @@ class cal:
                 exit()
             logger.debug(self.cpuCount)
 
+
 ca=cal()
-ca.loop()
+def main(obj):
+    try:
+        obj.loop()
+    except Exception as e:
+        logger.critical("Critcal:" + e)
+        return main(obj)
+main(ca)
