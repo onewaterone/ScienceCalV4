@@ -40,11 +40,17 @@ code="code"
 complete="complete"
 class cal:
     def __init__(self,
-                 mode=shell
+                 mode=shell,
+                 filename='input.scal'
                  ):
         self.mode=mode
         self.number=0
         self.calComplete=['+','-','*','/','^','<']
+        self.var={}     #{name:value}
+        self.cpuCount=0
+        self.codelist=[]
+        self.filename='input.scal'
+        self.rest=False
         return None
     def isNumber(self,data,maxl=1):
         if len(data)>=maxl and maxl!=-1:
@@ -149,7 +155,7 @@ class cal:
                 o1=a1/a2
                 INT[i]=o1
                 INT.pop(i-1)
-                INT.pop(i+2)
+                INT.pop(i)
             i=i+1
         i=0
         while True:
@@ -294,60 +300,137 @@ class cal:
                 o1=self.contList(o1,True)
             else:
                 return o1
-    def shell(self,tipWord="Count:"):
-        inp=input(tipWord)
+    def stringF(self,string:str,keyword:str):
+        ptr=[]
+        for i in range(len(string)-1):
+            if string[i]==keyword:
+                ptr.append(i)
+        o=[]
+        o.append(string[:ptr[0]])
+        o.append(string[ptr[0]+1:])
+        logger.debug(o)
+        return o
+    def symbolComplete(self,inp:str):
+        if inp[:4]=='$var':
+            g=self.stringF(inp[5:],'=')
+            logger.debug(g)
+            self.var[g[0]]=g[1]
+        elif inp[:4]=='$out':
+            logger.info(self.var[inp[5:]])
+        elif inp[:4]=='$mov':
+            g=self.stringF(inp[5:],'=')
+            o=self.conut(g[1])[0]
+            self.var[g[0]]=o
+        elif inp[:4]=='$ext':
+            try:
+                e=int(inp[5:])
+                logger.info("Exit code : "+str(e))
+            except ValueError:
+                logger.warning("Unknow exit code: "+inp[5:])
+                e=-1
+            exit(e)
+        elif inp[:4]=='$lop':
+            try:
+                self.cpuCount=int(inp[5:])
+            except ValueError as e:
+                logger.critical("SyntaxError")
+                logger.error(e)
+        elif inp[:4]=='$lpv':
+            try:
+                self.cpuCount=int(self.var[inp[5:]])
+            except ValueError as e:
+                logger.critical("ValueError: Var is not number")
+                logger.error(e)
+        elif inp[:4]=='$toc':
+            self.filename=inp[5:]
+            self.rest=True
+            lget_code=open(self.filename,'r+').readlines()
+            self.get_code=[]
+            for i in range(len(lget_code)-1):
+                #"str".s
+                self.get_code.append(lget_code[i].strip())
+            logger.debug(self.get_code)
+    def shell(self,inp:str):
         if inp=='exit':
             logger.info("Will stop,goodbye")
             exit(0)
         elif inp=="help":
-            logger.info('exit - exit this')
-            logger.info('help - show this surface')
+            logger.info('exit             -    exit this (P.S. exit code = 0)')
+            logger.info('help             -    show this surface')
+            logger.info('$moe <var> <mat> -    count <mat> -> <var>')
+            logger.info('$out <var>       -    count <mat> -> <var>')
+            logger.info('$lpv <var>       -    change cpu count -> <var> (P.S it is like goto)')
+            logger.info('$lop <number>    -    change cpu count -> <number> (P.S it is like goto)')
+            logger.info('$toc <filename>  -    use code mode run <filename>(will save runing var to end)')
+            logger.info('$ext <number>    -    set exit code = <number> and exit')
             return "help"
         v=""
         n=0
-        for i in range(len(inp)):
-            s=0
-            if len(inp[i])==1:
-                    try:
-                        if inp[i]!='.':
-                            int(inp[i])
-                            n=n+1
-                    except ValueError:
-                        for j in range(len(self.calComplete)):
-                            if inp[i]==self.calComplete[j]:
-                                s=s+1
-                        if s==0:
-                            logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
-                            v=v+"^"
-                        else:
+        if inp[0]!='$':
+            for i in range(len(inp)):
+                s=0
+                if len(inp[i])==1:
+                        try:
+                            if inp[i]!='.':
+                                int(inp[i])
+                                n=n+1
                             v=v+" "
-        if n!=len(inp)-1:
-            logger.error("At error as "+inp)
-            logger.error("            "+v)
-        o=self.conut(inp)[0]
+                        except ValueError:
+                            for j in range(len(self.calComplete)):
+                                if inp[i]==self.calComplete[j]:
+                                    s=s+1
+                            if s==0:
+                                logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
+                                v=v+"^"
+                            else:
+                                v=v+" "
+            if n!=len(inp)-1:
+                logger.error("At error as "+inp)
+                logger.error("            "+v)
+            o=self.conut(inp)[0]
+        else:
+            self.symbolComplete(inp)
+            o=inp
+        self.codelist.append(inp)
         return o
     def loop(self,Debugmode=False):
+        if self.mode==code:
+            self.get_code=[]
+            lget_code=open(self.filename,"r+").readlines()
+            for i in range(len(lget_code)-1):
+                self.get_code.append(lget_code[i].lstrip())
+            logger.debug(self.get_code)
         if Debugmode:
             ch.setLevel(logging.DEBUG)
         else:
             ch.setLevel(logging.INFO)
         while True:
             try:
+                if self.rest:
+                        self.cpuCount=0
+                        self.mode=code
+                        self.rest=False
                 if self.mode==shell:
                     try:
-                        logger.info("Work out:"+str(self.shell()))
-                    except ValueError:
+                        logger.info("Work out:"+str(self.shell(input("Count:>"))))
+                    except ValueError as e:
+                        logger.debug(e)
                         logger.error("ValueError: Input syntax has problem")
-                    except IndexError:
+                    except IndexError as e:
+                        logger.debug(e)
                         logger.error("ValueError: Input syntax has problem")
-                elif self.mode==self.code:      #to do
+                elif self.mode==code:      #to do
+                    if self.cpuCount<len(self.get_code):
+                        logger.info("Work out:"+str(self.shell(self.get_code[self.cpuCount])))
+                    else:
+                        self.mode=shell
+                elif self.mode==complete:
                     pass
-                elif self.mode==self.complete:
-                    pass
-                self.number=self.number+1
+                self.cpuCount=self.cpuCount+1
             except KeyboardInterrupt:
                 logger.info("Will stop,goodbye")
                 exit()
+            logger.debug(self.cpuCount)
 
 ca=cal()
 ca.loop()
