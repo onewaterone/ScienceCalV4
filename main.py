@@ -7,10 +7,14 @@
 
 import math
 import ptype
-import logging
 import time
 import os
 
+# to do : Add Var
+#Var can use replace srting in doDB.shell and doDB.loop s' start part
+
+
+import logging
 try:
     os.mkdir("log")
 except FileExistsError:
@@ -45,7 +49,7 @@ class cal:
                  ):
         self.mode=mode
         self.number=0
-        self.calComplete=['+','>','*','/','^','<']  #> is -
+        self.calComplete=['+','>','*','/','^','<','(',')','[',']','#']  #> is -
         self.var={}     #{name:value}
         self.cpuCount=0
         self.codelist=[]
@@ -115,15 +119,27 @@ class cal:
             logger.debug(len(INT)-1)
             logger.debug(i)
             if INT[i]=='^':
-                a1=float(INT[i-1])
-                a2=float(INT[i+1])
+                if INT[i-1][0]!='#':
+                    a1=float(INT[i-1])
+                else:
+                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                if INT[i+1][0]!='#':
+                    a2=float(INT[i+1])
+                else:
+                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
                 o1=a1**a2
                 INT[i]=o1
                 INT.pop(i-1)
                 INT.pop(i)
             elif INT[i]=='<':
-                a1=float(INT[i-1])
-                a2=float(INT[i+1])
+                if INT[i-1][0]!='#':
+                    a1=float(INT[i-1])
+                else:
+                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                if INT[i+1][0]!='#':
+                    a2=float(INT[i+1])
+                else:
+                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
                 o1=a2**(1/a1)
                 INT[i]=o1
                 INT.pop(i-1)
@@ -136,8 +152,14 @@ class cal:
                 break
             if INT[i]=='*':
                 logger.debug(i)
-                a1=float(INT[i-1])
-                a2=float(INT[i+1])
+                if INT[i-1][0]!='#':
+                    a1=float(INT[i-1])
+                else:
+                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                if INT[i+1][0]!='#':
+                    a2=float(INT[i+1])
+                else:
+                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
                 o1=a1*a2
                 logger.debug(INT)
                 INT[i]=o1
@@ -147,8 +169,14 @@ class cal:
                 INT.pop(i)
                 logger.debug(INT)
             elif INT[i]=='/':
-                a1=float(INT[i-1])
-                a2=float(INT[i+1])
+                if INT[i-1][0]!='#':
+                    a1=float(INT[i-1])
+                else:
+                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                if INT[i+1][0]!='#':
+                    a2=float(INT[i+1])
+                else:
+                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
                 o1=a1/a2
                 INT[i]=o1
                 INT.pop(i-1)
@@ -163,24 +191,36 @@ class cal:
                 for i in range(3):
                     try:
                         if INT[i]=='+':
-                            a1=float(INT[i-1])
-                            a2=float(INT[i+1])
+                            if INT[i-1][0]!='#':
+                                a1=float(INT[i-1])
+                            else:
+                                a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                            if INT[i+1][0]!='#':
+                                a2=float(INT[i+1])
+                            else:
+                                a2=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
                             o1=a1+a2
                             INT[i]=o1
                             INT.pop(i-1)
                             INT.pop(i)
                         elif INT[i]=='>':
-                            a1=float(INT[i-1])
-                            a2=float(INT[i+1])
+                            if INT[i-1][0]!='#':
+                                a1=float(INT[i-1])
+                            else:
+                                a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                            if INT[i+1][0]!='#':
+                                a2=float(INT[i+1])
+                            else:
+                                a2=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
                             o1=a1-a2
                             logger.debug(INT)
                             INT[i]=o1
                             INT.pop(i-1)
                             INT.pop(i)
                         if INT[0]=='(' and INT[2]==')':
-                            return INT
+                            return [INT[1]]
                         elif INT[0]=='[' and INT[2]==']':
-                            return INT
+                            return [INT[1]]
                     except ValueError:
                         return INT
             else:
@@ -347,11 +387,11 @@ class cal:
                 #"str".s
                 self.get_code.append(lget_code[i].strip())
             logger.debug(self.get_code)
-    def shell(self,inp:str):
-        if inp=='exit':
+    def shell(self,inps:str):
+        if inps=='exit':
             logger.info("Will stop,goodbye")
             exit(0)
-        elif inp=="help":
+        elif inps=="help":
             logger.info('exit             -    exit this (P.S. exit code = 0)')
             logger.info('help             -    show this surface')
             logger.info('$moe <var> <mat> -    count <mat> -> <var>')
@@ -371,7 +411,37 @@ class cal:
         v=""
         n=0
         ec=0
-        if inp[0]!='$':
+        tmpbl=[]
+        tmpel=[]
+        tmpv=0
+        logger.debug(len(inps))
+        for i in range(len(inps)):
+            logger.debug(inps[i])
+            logger.debug(tmpv)
+            if inps[i]=='#' and tmpv==0:
+                logger.debug("SHELL.REPLACE->BEGIN")
+                tmpbl.append(i)
+                tmpv=1
+            if inps[i]=='#' and tmpv!=0:
+                logger.debug("SHELL.REPLACE->END")
+                tmpel.append(i)
+                tmpv=0
+        inp=inps
+        logger.debug(len(tmpbl))
+        logger.debug("SHELL.REPLACE->REPLACE")
+        logger.debug(tmpbl)
+        logger.debug(tmpel)
+        if len(tmpbl)==1:
+            logger.debug('SHELL.REPLACE>REPLACE->1')
+            v1=self.var[inps[tmpbl[0]:tmpel[0]+1]]
+            logger.debug('SHELL.REPLACE>REPLACE->2')
+            inp=replaceString(inp,v1,tmpbl[0]+1,tmpel[0])
+        for i in range(len(tmpbl)-1):
+            v1=self.var[inps[tmpbl[i]:tmpel[i]]]
+            logger.debug('SHELL.REPLACE>REPLACE->1')
+            inp=replaceString(inp,v1,tmpbl[i],tmpel[i])
+            logger.debug('SHELL.REPLACE>REPLACE->2')
+            shark=0
             for i in range(len(inp)):
                 s=0
                 if True:
@@ -390,9 +460,12 @@ class cal:
                                 if inp[i]==self.calComplete[j] or inp[i]=='-':
                                     s=s+1
                             if s==0:
-                                logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
-                                ec=ec+1
-                                v=v+"^"
+                                if self.var.get(inp[i])==None:
+                                    logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
+                                    ec=ec+1
+                                    v=v+"^"
+                                else:
+                                    v=v+" "
                             else:
                                 v=v+" "
             if n!=len(inp)-1 and ec>0:
@@ -445,10 +518,10 @@ class cal:
 
 
 ca=cal()
-def main(obj):
+def main(obj,DebugMode=False):
     try:
-        obj.loop()
+        obj.loop(DebugMode)
     except Exception as e:
-        logger.critical("Critcal:" + e)
+        logger.critical(e)
         return main(obj)
-main(ca)
+main(ca,True)
