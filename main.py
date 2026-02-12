@@ -422,7 +422,7 @@ class cal:
                 logger.debug("SHELL.REPLACE->BEGIN")
                 tmpbl.append(i)
                 tmpv=1
-            if inps[i]=='#' and tmpv!=0:
+            elif inps[i]=='#' and tmpv!=0:
                 logger.debug("SHELL.REPLACE->END")
                 tmpel.append(i)
                 tmpv=0
@@ -431,16 +431,21 @@ class cal:
         logger.debug("SHELL.REPLACE->REPLACE")
         logger.debug(tmpbl)
         logger.debug(tmpel)
-        if len(tmpbl)==1:
+        if len(tmpbl)==1 and False:
             logger.debug('SHELL.REPLACE>REPLACE->1')
-            v1=self.var[inps[tmpbl[0]:tmpel[0]+1]]
+            v1=self.var[inps[tmpbl[0]+1:tmpel[0]]]
             logger.debug('SHELL.REPLACE>REPLACE->2')
-            inp=replaceString(inp,v1,tmpbl[0]+1,tmpel[0])
-        for i in range(len(tmpbl)-1):
-            v1=self.var[inps[tmpbl[i]:tmpel[i]]]
+            inp=replaceString(inp,v1,tmpbl[0],tmpel[0]+1)
+        for i in range(len(tmpbl)):
+            logger.debug(i)
+            logger.debug(inps)
+            logger.debug(tmpbl[i])
+            logger.debug(tmpel[i])
+            v1=self.var[inps[tmpbl[i]+1:tmpel[i]]]
             logger.debug('SHELL.REPLACE>REPLACE->1')
-            inp=replaceString(inp,v1,tmpbl[i],tmpel[i])
+            inp=replaceString(inp,v1,tmpbl[i],tmpel[i]+1)
             logger.debug('SHELL.REPLACE>REPLACE->2')
+        if inp[0]!='$':
             shark=0
             for i in range(len(inp)):
                 s=0
@@ -459,22 +464,29 @@ class cal:
                                 logger.debug(self.calComplete[j])
                                 if inp[i]==self.calComplete[j] or inp[i]=='-':
                                     s=s+1
+                                if inp[i]=='#' and shark==0:
+                                    s=s+1
+                                    shark=1
+                                elif inp[i]=='#' and shark==1:
+                                    s=s+1
+                                    shark=0
+                                elif shark==1:
+                                    s=s+1
+                                    shark
                             if s==0:
-                                if self.var.get(inp[i])==None:
-                                    logger.error("SymbolError: Unkonw symbol '"+str(inp[i])+"'")
-                                    ec=ec+1
-                                    v=v+"^"
-                                else:
-                                    v=v+" "
+                                ec=ec+1
+                                v=v+"^"
                             else:
                                 v=v+" "
             if n!=len(inp)-1 and ec>0:
                 logger.error("[At error as "+inp+"]")
                 logger.error("[            "+v+"]")
-            o=self.conut(inp)[0]
+                o="ERROR"
+            else:
+                o=self.conut(inp)[0]
         else:
             self.symbolComplete(inp)
-            o=inp
+            o="COMMAND"
         self.codelist.append(inp)
         return o
     def loop(self,Debugmode=False):
@@ -519,9 +531,9 @@ class cal:
 
 ca=cal()
 def main(obj,DebugMode=False):
-    try:
-        obj.loop(DebugMode)
-    except Exception as e:
-        logger.critical(e)
-        return main(obj)
+    #try:
+    obj.loop(DebugMode)
+    #except Exception as e:
+    #    logger.critical(e)
+    #   return main(obj)
 main(ca,True)
