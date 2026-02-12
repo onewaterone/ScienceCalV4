@@ -531,9 +531,9 @@ class cal:
 
 ca=cal()
 def main(obj,DebugMode=False):
-    #try:
-    obj.loop(DebugMode)
-    #except Exception as e:
-    #    logger.critical(e)
-    #   return main(obj)
+    try:
+        obj.loop(DebugMode)
+    except Exception as e:
+       logger.critical(e)
+       return main(obj)
 main(ca,True)
