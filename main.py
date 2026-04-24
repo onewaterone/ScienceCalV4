@@ -23,7 +23,7 @@ _format=logging.Formatter("[%(asctime)s][%(levelname)s]%(filename)s{%(lineno)d}(
 logger=logging.getLogger("PyDB")
 logger.setLevel(logging.DEBUG)
 ch=logging.StreamHandler()
-fh=logging.FileHandler(filename="log/"+str(time.strftime("%Y-%m-%d[%H:%M:%S]", time.localtime()))+".log",mode="w+")
+fh=logging.FileHandler(filename="log/"+str(time.strftime("%Y-%m-%d_%H_%M_%S", time.localtime()))+".log",mode="w+")
 ch.setLevel(logging.DEBUG)
 fh.setLevel(logging.DEBUG)
 ch.setFormatter(_format)
@@ -52,6 +52,7 @@ class cal:
         self.calComplete=['+','>','*','/','^','<','(',')','[',']','#']  #> is -
         self.var={}     #{name:value}
         self.cpuCount=0
+        self.errorCount=0
         self.codelist=[]
         self.filename='input.scal'
         self.rest=False
@@ -116,6 +117,11 @@ class cal:
         while True:
             if i>len(INT)-1:
                 break
+            INT[i-1]=str(INT[i-1])
+            try:
+                INT[i+1]=str(INT[i+1])
+            except IndexError:
+                self.errorCount=self.errorCount+1
             logger.debug(len(INT)-1)
             logger.debug(i)
             if INT[i]=='^':
@@ -150,6 +156,11 @@ class cal:
             logger.debug(INT)
             if i>len(INT)-1:
                 break
+            INT[i-1]=str(INT[i-1])
+            try:
+                INT[i+1]=str(INT[i+1])
+            except IndexError:
+                self.errorCount=self.errorCount+1
             if INT[i]=='*':
                 logger.debug(i)
                 if INT[i-1][0]!='#':
@@ -190,6 +201,11 @@ class cal:
             if E!=True:
                 for i in range(3):
                     try:
+                        INT[i-1]=str(INT[i-1])
+                        try:
+                            INT[i+1]=str(INT[i+1])
+                        except IndexError:
+                            self.errorCount=self.errorCount+1
                         if INT[i]=='+':
                             if INT[i-1][0]!='#':
                                 a1=float(INT[i-1])
@@ -225,6 +241,11 @@ class cal:
                         return INT
             else:
                 for i in range(3):
+                    INT[i-1]=str(INT[i-1])
+                    try:
+                        INT[i+1]=str(INT[i+1])
+                    except IndexError:
+                        self.errorCount=self.errorCount+1
                     if INT[i]=='+':
                         a1=float(INT[i-1])
                         a2=float(INT[i+1])
@@ -237,6 +258,63 @@ class cal:
                         a2=float(INT[i+1])
                         o1=a1-a2
                         logger.debug(INT)
+                        INT[i]=o1
+                        INT.pop(i-1)
+                        INT.pop(i)
+                    elif INT[i]=='*':
+                        logger.debug(i)
+                        if INT[i-1][0]!='#':
+                            a1=float(INT[i-1])
+                        else:
+                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                        if INT[i+1][0]!='#':
+                            a2=float(INT[i+1])
+                        else:
+                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
+                        o1=a1*a2
+                        logger.debug(INT)
+                        INT[i]=o1
+                        logger.debug(INT)
+                        INT.pop(i-1)
+                        logger.debug(INT)
+                        INT.pop(i)
+                        logger.debug(INT)
+                    elif INT[i]=='/':
+                        if INT[i-1][0]!='#':
+                            a1=float(INT[i-1])
+                        else:
+                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                        if INT[i+1][0]!='#':
+                            a2=float(INT[i+1])
+                        else:
+                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
+                        o1=a1/a2
+                        INT[i]=o1
+                        INT.pop(i-1)
+                        INT.pop(i)
+                    elif INT[i]=='^':
+                        if INT[i-1][0]!='#':
+                            a1=float(INT[i-1])
+                        else:
+                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                        if INT[i+1][0]!='#':
+                            a2=float(INT[i+1])
+                        else:
+                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
+                        o1=a1**a2
+                        INT[i]=o1
+                        INT.pop(i-1)
+                        INT.pop(i)
+                    elif INT[i]=='<':
+                        if INT[i-1][0]!='#':
+                            a1=float(INT[i-1])
+                        else:
+                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
+                        if INT[i+1][0]!='#':
+                            a2=float(INT[i+1])
+                        else:
+                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
+                        o1=a2**(1/a1)
                         INT[i]=o1
                         INT.pop(i-1)
                         INT.pop(i)
@@ -512,9 +590,9 @@ class cal:
                     except ValueError as e:
                         logger.debug(e)
                         logger.error("ValueError: Input syntax has problem")
-                    except IndexError as e:
-                        logger.debug(e)
-                        logger.error("ValueError: Input syntax has problem")
+                    # except IndexError as e:
+                    #     logger.debug(e)
+                    #     logger.error("ValueError: Input syntax has problem")
                 elif self.mode==code:      #to do
                     if self.cpuCount<len(self.get_code):
                         logger.info("Work out:"+str(self.shell(self.get_code[self.cpuCount])))
@@ -530,10 +608,13 @@ class cal:
 
 
 ca=cal()
-def main(obj,DebugMode=False):
-    try:
+def main(obj,DebugMode=False,VerDebug=False):
+    if VerDebug and DebugMode:
         obj.loop(DebugMode)
-    except Exception as e:
-       logger.critical(e)
-       return main(obj)
+    else:
+        try:
+            obj.loop(DebugMode)
+        except Exception as e:
+            logger.critical(e)
+        return main(obj)
 main(ca,True)
