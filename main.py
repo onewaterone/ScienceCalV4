@@ -473,7 +473,8 @@ class cal:
             logger.info('exit             -    exit this (P.S. exit code = 0)')
             logger.info('help             -    show this surface')
             logger.info('$moe <var> <mat> -    count <mat> -> <var>')
-            logger.info('$out <var>       -    count <mat> -> <var>')
+            logger.info('$var <var>       -    make <var>')
+            logger.info('$out <var>       -    print <var> to screen')
             logger.info('$lpv <var>       -    change cpu count -> <var> (P.S it is like goto)')
             logger.info('$lop <number>    -    change cpu count -> <number> (P.S it is like goto)')
             logger.info('$toc <filename>  -    use code mode run <filename>(will save runing var to end)')
@@ -560,6 +561,7 @@ class cal:
                 logger.error("[At error as "+inp+"]")
                 logger.error("[            "+v+"]")
                 o="ERROR"
+                self.errorCount=self.errorCount+1
             else:
                 o=self.conut(inp)[0]
         else:
@@ -579,6 +581,9 @@ class cal:
         else:
             ch.setLevel(logging.INFO)
         while True:
+            logger.debug("Mode : "+str(self.mode))
+            logger.debug("CPU Count: "+str(self.cpuCount))
+            logger.debug("Error Count: "+str(self.errorCount))
             try:
                 if self.rest:
                         self.cpuCount=0
@@ -590,9 +595,11 @@ class cal:
                     except ValueError as e:
                         logger.debug(e)
                         logger.error("ValueError: Input syntax has problem")
-                    # except IndexError as e:
-                    #     logger.debug(e)
-                    #     logger.error("ValueError: Input syntax has problem")
+                        self.errorCount=self.errorCount+1
+                    except IndexError as e:
+                        logger.debug(e)
+                        logger.error("ValueError: Input syntax has problem")
+                        self.errorCount=self.errorCount+1
                 elif self.mode==code:      #to do
                     if self.cpuCount<len(self.get_code):
                         logger.info("Work out:"+str(self.shell(self.get_code[self.cpuCount])))
@@ -605,9 +612,6 @@ class cal:
                 logger.info("Will stop,goodbye")
                 exit()
             logger.debug(self.cpuCount)
-
-
-ca=cal()
 def main(obj,DebugMode=False,VerDebug=False):
     if VerDebug and DebugMode:
         obj.loop(DebugMode)
@@ -617,4 +621,7 @@ def main(obj,DebugMode=False,VerDebug=False):
         except Exception as e:
             logger.critical(e)
         return main(obj)
-main(ca,True)
+
+ca=cal()
+
+main(ca,DebugMode=False,VerDebug=False)
