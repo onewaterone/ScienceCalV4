@@ -49,6 +49,8 @@ def replaceString(string:str,replace:str,start:int,end:int):
     logger.debug(replace)
     logger.debug(kpe)
     return kpb+replace+kpe
+
+
 shell="shell"
 code="code"
 complete="complete"
@@ -67,6 +69,8 @@ class cal:
         self.filename='input.scal'
         self.rest=False
         return None
+
+        
     def isNumber(self,data,maxl=1):
         if type(data)==ptype.String:
             try:
