@@ -66,24 +66,75 @@ class cal:
         self.cpuCount=0
         self.errorCount=0
         self.codelist=[]
-        self.filename='input.scal'
+        self.filename=filename
         self.rest=False
         return None
 
         
     def isNumber(self,data,maxl=1):
-        if type(data)==ptype.String:
-            try:
-                if data=="0":
-                    return True
-                elif int(data)!=0:
-                    return True
-                else:
-                    return False
-            except ValueError:
-                return False
-        if type(data)==ptype.Int:
+        try:
+            float(str(data))
             return True
+        except (TypeError, ValueError):
+            return False
+
+    def _get_value(self, token):
+        if isinstance(token, str) and token.startswith('#') and token.endswith('#'):
+            name = token[1:-1]
+            if name not in self.var:
+                raise ValueError("Undefined variable: " + name)
+            return float(self.var[name])
+        return float(token)
+
+    def StringMake(self,inputM):
+        tokens=[]
+        i=0
+        while i < len(inputM):
+            ch=inputM[i]
+            if ch.isspace():
+                i += 1
+                continue
+            if ch in ('+','>','*','/','^','<','(',')','[',']'):
+                tokens.append(ch)
+                i += 1
+                continue
+            if ch == '-':
+                j=i+1
+                num='-'
+                if j < len(inputM) and (inputM[j].isdigit() or inputM[j]=='.'):
+                    while j < len(inputM) and (inputM[j].isdigit() or inputM[j]=='.'):
+                        num += inputM[j]
+                        j += 1
+                    tokens.append(num)
+                    i = j
+                    continue
+                raise ValueError(f"Invalid token '-' in expression: {inputM}")
+            if ch.isdigit() or ch == '.':
+                j=i
+                num=''
+                dot_count=0
+                while j < len(inputM) and (inputM[j].isdigit() or inputM[j]=='.'):
+                    if inputM[j]=='.':
+                        dot_count += 1
+                        if dot_count > 1:
+                            raise ValueError("Invalid numeric literal: " + inputM[i:j+1])
+                    num += inputM[j]
+                    j += 1
+                tokens.append(num)
+                i = j
+                continue
+            if ch == '#':
+                j=i+1
+                while j < len(inputM) and inputM[j] != '#':
+                    j += 1
+                if j >= len(inputM):
+                    raise ValueError("Unterminated variable reference")
+                tokens.append(inputM[i:j+1])
+                i = j+1
+                continue
+            raise ValueError("Unknown symbol '"+ch+"'")
+        logger.debug(tokens)
+        return tokens
 
     def StringMake(self,inputM):
         AP=False
@@ -114,364 +165,128 @@ class cal:
         logger.debug(INT)
         return INT
     def contList(self,INT:list,E=False):
-        for i in range(len(INT)):
-            s=0
-            if len(INT[i])==1:
-                try:
-                    int(INT[i])
-                    float(INT[i])
-                except ValueError:
-                    for j in range(len(self.calComplete)):
-                        if INT[i]==self.calComplete[j]:
-                            s=s+1
-                    if s==0:
-                        logger.critical("SymbolError: Unkonw symbol '"+str(INT[i])+"'")
-                        raise ValueError
-        i=0
-        while True:
-            if i>len(INT)-1:
-                break
-            INT[i-1]=str(INT[i-1])
-            try:
-                INT[i+1]=str(INT[i+1])
-            except IndexError:
-                self.errorCount=self.errorCount+1
-            logger.debug(len(INT)-1)
-            logger.debug(i)
-            if INT[i]=='^':
-                if INT[i-1][0]!='#':
-                    a1=float(INT[i-1])
-                else:
-                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                if INT[i+1][0]!='#':
-                    a2=float(INT[i+1])
-                else:
-                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                o1=a1**a2
-                INT[i]=o1
-                INT.pop(i-1)
-                INT.pop(i)
-            elif INT[i]=='<':
-                if INT[i-1][0]!='#':
-                    a1=float(INT[i-1])
-                else:
-                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                if INT[i+1][0]!='#':
-                    a2=float(INT[i+1])
-                else:
-                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                o1=a2**(1/a1)
-                INT[i]=o1
-                INT.pop(i-1)
-                INT.pop(i)
-            i=i+1
-        i=0
-        while True:
-            logger.debug(INT)
-            if i>len(INT)-1:
-                break
-            INT[i-1]=str(INT[i-1])
-            try:
-                INT[i+1]=str(INT[i+1])
-            except IndexError:
-                self.errorCount=self.errorCount+1
-            if INT[i]=='*':
-                logger.debug(i)
-                if INT[i-1][0]!='#':
-                    a1=float(INT[i-1])
-                else:
-                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                if INT[i+1][0]!='#':
-                    a2=float(INT[i+1])
-                else:
-                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                o1=a1*a2
-                logger.debug(INT)
-                INT[i]=o1
-                logger.debug(INT)
-                INT.pop(i-1)
-                logger.debug(INT)
-                INT.pop(i)
-                logger.debug(INT)
-            elif INT[i]=='/':
-                if INT[i-1][0]!='#':
-                    a1=float(INT[i-1])
-                else:
-                    a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                if INT[i+1][0]!='#':
-                    a2=float(INT[i+1])
-                else:
-                    a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                o1=a1/a2
-                INT[i]=o1
-                INT.pop(i-1)
-                INT.pop(i)
-            i=i+1
-        i=0
-        while True:
-            logger.debug(i)
-            logger.debug(len(INT)-1)
-            logger.debug(INT)
-            if E!=True:
-                for i in range(3):
-                    try:
-                        INT[i-1]=str(INT[i-1])
-                        try:
-                            INT[i+1]=str(INT[i+1])
-                        except IndexError:
-                            self.errorCount=self.errorCount+1
-                        if INT[i]=='+':
-                            if INT[i-1][0]!='#':
-                                a1=float(INT[i-1])
-                            else:
-                                a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                            if INT[i+1][0]!='#':
-                                a2=float(INT[i+1])
-                            else:
-                                a2=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                            o1=a1+a2
-                            INT[i]=o1
-                            INT.pop(i-1)
-                            INT.pop(i)
-                        elif INT[i]=='>':
-                            if INT[i-1][0]!='#':
-                                a1=float(INT[i-1])
-                            else:
-                                a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                            if INT[i+1][0]!='#':
-                                a2=float(INT[i+1])
-                            else:
-                                a2=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                            o1=a1-a2
-                            logger.debug(INT)
-                            INT[i]=o1
-                            INT.pop(i-1)
-                            INT.pop(i)
-                        if INT[0]=='(' and INT[2]==')':
-                            return [INT[1]]
-                        elif INT[0]=='[' and INT[2]==']':
-                            return [INT[1]]
-                    except ValueError:
-                        return INT
-            else:
-                for i in range(3):
-                    INT[i-1]=str(INT[i-1])
-                    try:
-                        INT[i+1]=str(INT[i+1])
-                    except IndexError:
-                        self.errorCount=self.errorCount+1
-                    if INT[i]=='+':
-                        a1=float(INT[i-1])
-                        a2=float(INT[i+1])
-                        o1=a1+a2
-                        INT[i]=o1
-                        INT.pop(i-1)
-                        INT.pop(i)
-                    elif INT[i]=='>':
-                        a1=float(INT[i-1])
-                        a2=float(INT[i+1])
-                        o1=a1-a2
-                        logger.debug(INT)
-                        INT[i]=o1
-                        INT.pop(i-1)
-                        INT.pop(i)
-                    elif INT[i]=='*':
-                        logger.debug(i)
-                        if INT[i-1][0]!='#':
-                            a1=float(INT[i-1])
-                        else:
-                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                        if INT[i+1][0]!='#':
-                            a2=float(INT[i+1])
-                        else:
-                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                        o1=a1*a2
-                        logger.debug(INT)
-                        INT[i]=o1
-                        logger.debug(INT)
-                        INT.pop(i-1)
-                        logger.debug(INT)
-                        INT.pop(i)
-                        logger.debug(INT)
-                    elif INT[i]=='/':
-                        if INT[i-1][0]!='#':
-                            a1=float(INT[i-1])
-                        else:
-                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                        if INT[i+1][0]!='#':
-                            a2=float(INT[i+1])
-                        else:
-                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                        o1=a1/a2
-                        INT[i]=o1
-                        INT.pop(i-1)
-                        INT.pop(i)
-                    elif INT[i]=='^':
-                        if INT[i-1][0]!='#':
-                            a1=float(INT[i-1])
-                        else:
-                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                        if INT[i+1][0]!='#':
-                            a2=float(INT[i+1])
-                        else:
-                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                        o1=a1**a2
-                        INT[i]=o1
-                        INT.pop(i-1)
-                        INT.pop(i)
-                    elif INT[i]=='<':
-                        if INT[i-1][0]!='#':
-                            a1=float(INT[i-1])
-                        else:
-                            a1=float(self.var[INT[i-1][1:len(INT[i-1])-1]])
-                        if INT[i+1][0]!='#':
-                            a2=float(INT[i+1])
-                        else:
-                            a2=float(self.var[INT[i+1][1:len(INT[i-1])-1]])
-                        o1=a2**(1/a1)
-                        INT[i]=o1
-                        INT.pop(i-1)
-                        INT.pop(i)
-                    if len(INT)==1:
-                        return INT
-                logger.debug(INT)
-        logger.debug("Work out")
-        logger.debug(INT)
+        if not isinstance(INT, list):
+            raise ValueError("Expected token list")
+        if len(INT) == 0:
+            raise ValueError("Empty expression")
+        for token in INT:
+            if token in self.calComplete:
+                continue
+            if isinstance(token, str) and token.startswith('#') and token.endswith('#'):
+                continue
+            if not self.isNumber(token):
+                logger.critical("SymbolError: Unknown symbol '" + str(token) + "'")
+                raise ValueError("Unknown symbol")
+        def apply_operator(tokens, op):
+            i = 0
+            while i < len(tokens):
+                if tokens[i] == op:
+                    left = self._get_value(tokens[i-1])
+                    right = self._get_value(tokens[i+1])
+                    if op == '+':
+                        result = left + right
+                    elif op == '>':
+                        result = left - right
+                    elif op == '*':
+                        result = left * right
+                    elif op == '/':
+                        result = left / right
+                    elif op == '^':
+                        result = left ** right
+                    elif op == '<':
+                        result = right ** (1 / left)
+                    tokens[i-1:i+2] = [str(result)]
+                    i = max(i-1, 0)
+                    continue
+                i += 1
+        for op in ('^', '<'):
+            apply_operator(INT, op)
+        for op in ('*', '/'):
+            apply_operator(INT, op)
+        for op in ('+', '>'):
+            apply_operator(INT, op)
+        if len(INT) == 1:
+            return [self._get_value(INT[0])]
         return INT
     def conut(self,inputM):
-        keyword=[]
-        AP=False
-        INT={}
-        INTC=-1
-        NUMP={}
-        STRP={}
-        for i in range(len(inputM)):
-            keyword.append(inputM[i])
-        for i in range(len(keyword)):
-            if self.isNumber(keyword[i]) or keyword[i]=='.':
-                logger.debug(str(INT))
-                logger.debug(str(INTC))
-                if AP==False:
-                    AP=True
-                    INT[INTC+1]=keyword[i]
-                    INTC=INTC+1
-                else:
-                    INT[INTC]=INT[INTC]+keyword[i]
-            else:
-                AP=False
-                INT[INTC+1]=keyword[i]
-                STRP[INTC+1]=keyword[i]
-                INTC=INTC+1
-        tmpi=[]                 # change INT(dict) to INT(list)
-        for i in range(len(INT)):
-            tmpi.append(INT[i])
-        INT=tmpi
-        #count
-        tmpl=[]     #(
-        tmpr=[]     #)
-        logger.debug(INT)
-        sINT=""
-        for i in range(len(INT)):
-            sINT=sINT+INT[i]
-        for i in range(len(sINT)):
-            logger.debug(sINT[i])
-            if sINT[i]=='(':
-                logger.debug("Add (")
-                tmpl.append(i)
-            elif sINT[i]==')':
-                logger.debug("Add )")
-                tmpr.append(i)
-        logger.debug("FUCK0")
-        logger.debug(tmpl)
-        logger.debug(tmpr)
-        inp=inputM
-        logger.debug(inp)
-        for i in range(len(tmpl)):
-            kl=inp[tmpl[i]:tmpr[i]+1]
-            logger.debug(kl)
-            outt=self.StringMake(kl)
-            logger.debug(outt)
-            r=self.contList(outt)
-            sr=""
-            for j in range(len(r)):
-                sr=sr+str(r[j])
-                logger.debug(r[j])
-                logger.debug(sr)
-            inp=replaceString(inp,sr,int(tmpl[i]),int(tmpr[i])+1)
-            logger.debug(inp)
-        tmpl=[]     #[
-        tmpr=[]     #]
-        for i in range(len(sINT)):
-            if sINT[i]=='[':
-                tmpl.append(i)
-            elif sINT[i]==']':
-                tmpr.append(i)
-        for i in range(len(tmpl)):
-            kl=inp[tmpl[i]:tmpr[i]+1]
-            outt=self.StringMake(kl)
-            r=self.contList(outt)
-            logger.debug(r)
-            sr=""
-            for j in range(len(r)):
-                if r[j]==')' or r[j]=='(' or r[j]=='[' or r[j]==']':
-                    pass
-                else:
-                    sr=sr+str(r[j])
-                logger.debug(r[j])
-                logger.debug(sr)
-            inp=replaceString(inp,sr,int(tmpl[i]),int(tmpr[i])+1)
-            logger.debug(inp)
-        wo=self.StringMake(inp)
-        logger.debug(wo)
-        o1=self.contList(wo,True)
+        if inputM is None:
+            raise ValueError("Empty expression")
+        inp = inputM
+        def replace_innermost(expr, open_sym, close_sym):
+            last_open = None
+            for index, ch in enumerate(expr):
+                if ch == open_sym:
+                    last_open = index
+                elif ch == close_sym and last_open is not None:
+                    inner = expr[last_open+1:index]
+                    tokens = self.StringMake(inner)
+                    r = self.contList(tokens, True)
+                    if len(r) != 1:
+                        raise ValueError("Unable to evaluate inner expression")
+                    return replaceString(expr, str(r[0]), last_open, index+1)
+            return None
         while True:
-            if len(o1)>1:
-                o1=self.contList(o1,True)
-            else:
-                return o1
+            updated = replace_innermost(inp, '(', ')')
+            if updated is None:
+                break
+            inp = updated
+        if '(' in inp or ')' in inp:
+            raise ValueError("Mismatched parentheses")
+        while True:
+            updated = replace_innermost(inp, '[', ']')
+            if updated is None:
+                break
+            inp = updated
+        if '[' in inp or ']' in inp:
+            raise ValueError("Mismatched brackets")
+        wo = self.StringMake(inp)
+        logger.debug(wo)
+        o1 = self.contList(wo, True)
+        while len(o1) > 1:
+            o1 = self.contList(o1, True)
+        return o1
     def stringF(self,string:str,keyword:str):
-        ptr=[]
-        for i in range(len(string)-1):
-            if string[i]==keyword:
-                ptr.append(i)
-        o=[]
-        o.append(string[:ptr[0]])
-        o.append(string[ptr[0]+1:])
-        logger.debug(o)
-        return o
+        parts = string.split(keyword, 1)
+        if len(parts) != 2:
+            raise ValueError("Expected '" + keyword + "' in string")
+        result = [parts[0].strip(), parts[1].strip()]
+        logger.debug(result)
+        return result
     def symbolComplete(self,inp:str):
-        if inp[:4]=='$var':
-            g=self.stringF(inp[5:],'=')
+        if inp.startswith('$var'):
+            g=self.stringF(inp[4:].lstrip(),'=')
             logger.debug(g)
             self.var[g[0]]=g[1]
-        elif inp[:4]=='$out':
-            logger.info(self.var[inp[5:]])
-        elif inp[:4]=='$mov':
-            g=self.stringF(inp[5:],'=')
+        elif inp.startswith('$out'):
+            key = inp[4:].strip()
+            logger.info(self.var.get(key, ''))
+        elif inp.startswith('$mov'):
+            g=self.stringF(inp[4:].lstrip(),'=')
             o=self.conut(g[1])[0]
             self.var[g[0]]=o
-        elif inp[:4]=='$ext':
+        elif inp.startswith('$ext'):
             try:
-                e=int(inp[5:])
+                e=int(inp[4:].strip())
                 logger.info("Exit code : "+str(e))
             except ValueError:
-                logger.warning("Unknow exit code: "+inp[5:])
+                logger.warning("Unknown exit code: "+inp[4:].strip())
                 e=-1
             exit(e)
-        elif inp[:4]=='$lop':
+        elif inp.startswith('$lop'):
             try:
-                self.cpuCount=int(inp[5:])
+                self.cpuCount=int(inp[4:].strip())
             except ValueError as e:
                 logger.critical("SyntaxError")
                 logger.error(e)
-        elif inp[:4]=='$lpv':
+        elif inp.startswith('$lpv'):
+            name = inp[4:].strip()
             try:
-                self.cpuCount=int(self.var[inp[5:]])
-            except ValueError as e:
+                self.cpuCount=int(self.var[name])
+            except (ValueError, KeyError) as e:
                 logger.critical("ValueError: Var is not number")
                 logger.error(e)
-        elif inp[:4]=='$toc':
-            self.filename=inp[5:]
+        elif inp.startswith('$toc'):
+            self.filename=inp[4:].strip()
             self.rest=True
             lget_code=open(self.filename,'r+').readlines()
             self.get_code=[]
@@ -480,10 +295,13 @@ class cal:
                 self.get_code.append(lget_code[i].strip())
             logger.debug(self.get_code)
     def shell(self,inps:str):
-        if inps=='exit':
+        if inps is None:
+            raise ValueError("No input provided")
+        inps = inps.strip()
+        if inps == 'exit':
             logger.info("Will stop,goodbye")
             exit(0)
-        elif inps=="help":
+        elif inps == "help":
             logger.info('exit             -    exit this (P.S. exit code = 0)')
             logger.info('help             -    show this surface')
             logger.info('$moe <var> <mat> -    count <mat> -> <var>')
@@ -491,7 +309,7 @@ class cal:
             logger.info('$out <var>       -    print <var> to screen')
             logger.info('$lpv <var>       -    change cpu count -> <var> (P.S it is like goto)')
             logger.info('$lop <number>    -    change cpu count -> <number> (P.S it is like goto)')
-            logger.info('$toc <filename>  -    use code mode run <filename>(will save runing var to end)')
+            logger.info('$toc <filename>  -    use code mode run <filename>(will save running var to end)')
             logger.info('$ext <number>    -    set exit code = <number> and exit')
             logger.info('#############Symbol##############')
             logger.info('+     ->(math) +')
@@ -501,88 +319,32 @@ class cal:
             logger.info('^     ->(math) bow')
             logger.info('<     ->(math) sqrt')
             return "help"
-        v=""
-        n=0
-        ec=0
-        tmpbl=[]
-        tmpel=[]
-        tmpv=0
-        logger.debug(len(inps))
-        for i in range(len(inps)):
-            logger.debug(inps[i])
-            logger.debug(tmpv)
-            if inps[i]=='#' and tmpv==0:
-                logger.debug("SHELL.REPLACE->BEGIN")
-                tmpbl.append(i)
-                tmpv=1
-            elif inps[i]=='#' and tmpv!=0:
-                logger.debug("SHELL.REPLACE->END")
-                tmpel.append(i)
-                tmpv=0
-        inp=inps
-        logger.debug(len(tmpbl))
-        logger.debug("SHELL.REPLACE->REPLACE")
-        logger.debug(tmpbl)
-        logger.debug(tmpel)
-        if len(tmpbl)==1 and False:
-            logger.debug('SHELL.REPLACE>REPLACE->1')
-            v1=self.var[inps[tmpbl[0]+1:tmpel[0]]]
-            logger.debug('SHELL.REPLACE>REPLACE->2')
-            inp=replaceString(inp,v1,tmpbl[0],tmpel[0]+1)
-        for i in range(len(tmpbl)):
-            logger.debug(i)
-            logger.debug(inps)
-            logger.debug(tmpbl[i])
-            logger.debug(tmpel[i])
-            v1=self.var[inps[tmpbl[i]+1:tmpel[i]]]
-            logger.debug('SHELL.REPLACE>REPLACE->1')
-            inp=replaceString(inp,v1,tmpbl[i],tmpel[i]+1)
-            logger.debug('SHELL.REPLACE>REPLACE->2')
-        if inp[0]!='$':
-            shark=0
-            for i in range(len(inp)):
-                s=0
-                if True:
-                        try:
-                            if inp[i]!='.' and inp[i]!='-':
-                                int(inp[i])
-                                n=n+1
-                            v=v+" "
-                        except ValueError:
-                            logger.debug(i)
-                            for j in range(len(self.calComplete)):
-                                logger.debug(j)
-                                logger.debug(self.calComplete)
-                                logger.debug(inp[i])
-                                logger.debug(self.calComplete[j])
-                                if inp[i]==self.calComplete[j] or inp[i]=='-':
-                                    s=s+1
-                                if inp[i]=='#' and shark==0:
-                                    s=s+1
-                                    shark=1
-                                elif inp[i]=='#' and shark==1:
-                                    s=s+1
-                                    shark=0
-                                elif shark==1:
-                                    s=s+1
-                                    shark
-                            if s==0:
-                                ec=ec+1
-                                v=v+"^"
-                            else:
-                                v=v+" "
-            if n!=len(inp)-1 and ec>0:
-                logger.error("[At error as "+inp+"]")
-                logger.error("[            "+v+"]")
-                o="ERROR"
-                self.errorCount=self.errorCount+1
-            else:
-                o=self.conut(inp)[0]
-        else:
-            self.symbolComplete(inp)
-            o="COMMAND"
+        if inps.startswith('$'):
+            self.symbolComplete(inps)
+            self.codelist.append(inps)
+            return "COMMAND"
+        inp = inps
+        while True:
+            start = inp.find('#')
+            if start == -1:
+                break
+            end = inp.find('#', start + 1)
+            if end == -1:
+                raise ValueError("Unterminated variable reference")
+            name = inp[start+1:end]
+            if name not in self.var:
+                raise ValueError("Undefined variable: " + name)
+            v1 = str(self.var[name])
+            inp = replaceString(inp, v1, start, end + 1)
+        try:
+            result = self.conut(inp)[0]
+        except Exception as e:
+            logger.error("Expression error: " + str(e))
+            self.errorCount += 1
+            self.codelist.append(inp)
+            return "ERROR"
         self.codelist.append(inp)
-        return o
+        return result
     def loop(self,Debugmode=False):
         if self.mode==code:
             self.get_code=[]
@@ -627,14 +389,15 @@ class cal:
                 exit()
             logger.debug(self.cpuCount)
 def main(obj,DebugMode=False,VerDebug=False):
-    if VerDebug and DebugMode:
-        obj.loop(DebugMode)
-    else:
-        try:
+    while True:
+        if VerDebug and DebugMode:
             obj.loop(DebugMode)
-        except Exception as e:
-            logger.critical(e)
-        return main(obj)
+        else:
+            try:
+                obj.loop(DebugMode)
+            except Exception as e:
+                logger.critical(e)
+                continue
 
 ca=cal()
 
