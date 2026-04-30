@@ -100,13 +100,17 @@ class cal:
                 continue
             if ch == '-':
                 j=i+1
-                num='-'
                 if j < len(inputM) and (inputM[j].isdigit() or inputM[j]=='.'):
+                    num='-'
                     while j < len(inputM) and (inputM[j].isdigit() or inputM[j]=='.'):
                         num += inputM[j]
                         j += 1
                     tokens.append(num)
                     i = j
+                    continue
+                if j < len(inputM) and inputM[j] in '([':
+                    tokens.extend(['-1', '*', inputM[j]])
+                    i = j+1
                     continue
                 raise ValueError(f"Invalid token '-' in expression: {inputM}")
             if ch.isdigit() or ch == '.':
