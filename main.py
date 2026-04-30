@@ -135,35 +135,6 @@ class cal:
             raise ValueError("Unknown symbol '"+ch+"'")
         logger.debug(tokens)
         return tokens
-
-    def StringMake(self,inputM):
-        AP=False
-        INT={}
-        INTC=-1
-        keyword=[]
-        for i in range(len(inputM)):
-            keyword.append(inputM[i])
-        for i in range(len(keyword)):
-            if self.isNumber(keyword[i]) or keyword[i]=='.' or keyword[i]=='-':
-                logger.debug(str(INT))
-                logger.debug(str(INTC))
-                if AP==False:
-                    AP=True
-                    INT[INTC+1]=keyword[i]
-                    INTC=INTC+1
-                else:
-                    INT[INTC]=INT[INTC]+keyword[i]
-                    logger.debug(keyword)
-            else:
-                AP=False
-                INT[INTC+1]=keyword[i]
-                INTC=INTC+1
-        tmpi=[]                 # change INT(dict) to INT(list)
-        for i in range(len(INT)):
-            tmpi.append(INT[i])
-        INT=tmpi
-        logger.debug(INT)
-        return INT
     def contList(self,INT:list,E=False):
         if not isinstance(INT, list):
             raise ValueError("Expected token list")
