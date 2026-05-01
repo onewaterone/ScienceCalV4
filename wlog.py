@@ -12,13 +12,13 @@ def init(project="project",version="1.0.0"):
     except FileExistsError:
         pass
     try:
-        os.mkdir(".local/wlog")
-    except FileExistsError:
-        pass
-    try:
         config=json.load(open(".wlog_info.json","r"))
         try:
-            os.mkdir(".local/wlog/"+config["project"])
+            os.mkdir(".local/"+config['project'])
+        except FileExistsError:
+            pass
+        try:
+            os.mkdir(".local/"+config['project']+"/wlog/")
         except FileExistsError:
             pass
         return config
@@ -31,7 +31,7 @@ _format=logging.Formatter("[%(asctime)s][%(levelname)s]%(filename)s{%(lineno)d}(
 logger=logging.getLogger(config["project"])
 logger.setLevel(logging.DEBUG)
 ch=logging.StreamHandler()
-fh=logging.FileHandler(filename=".local/wlog/"+config["project"]+"/"+str(time.strftime("%Y-%m-%d_%H_%M_%S", time.localtime()))+".log",mode="w+")
+fh=logging.FileHandler(filename=".local/"+config["project"]+"/wlog/"+str(time.strftime("%Y-%m-%d_%H_%M_%S", time.localtime()))+".log",mode="w+")
 ch.setLevel(logging.DEBUG)
 fh.setLevel(logging.DEBUG)
 ch.setFormatter(_format)
