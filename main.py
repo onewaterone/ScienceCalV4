@@ -17,29 +17,17 @@
 
 import math
 import ptype
-import time
 import os
+import wlog
 
 # to do : Add Var
 #Var can use replace srting in doDB.shell and doDB.loop s' start part
 
 
-import logging
-try:
-    os.mkdir("log")
-except FileExistsError:
-    pass
-_format=logging.Formatter("[%(asctime)s][%(levelname)s]%(filename)s{%(lineno)d}(%(funcName)s):%(message)s")
-logger=logging.getLogger("PyDB")
-logger.setLevel(logging.DEBUG)
-ch=logging.StreamHandler()
-fh=logging.FileHandler(filename="log/"+str(time.strftime("%Y-%m-%d_%H_%M_%S", time.localtime()))+".log",mode="w+")
-ch.setLevel(logging.DEBUG)
-fh.setLevel(logging.DEBUG)
-ch.setFormatter(_format)
-fh.setFormatter(_format)
-logger.addHandler(ch)
-logger.addHandler(fh)
+logger=wlog.logger   # load WLOG
+ch=wlog.ch
+fh=wlog.fh
+logging=wlog.logging
 
 
 def replaceString(string:str,replace:str,start:int,end:int):
