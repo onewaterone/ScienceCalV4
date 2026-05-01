@@ -45,43 +45,12 @@ def fsboot():
 ServerStop=Exception("The Server is stop")
 
 
-class DualStackServer(ThreadingHTTPServer):
-        def server_bind(self):
-            # suppress exception when protocol is IPv4
-            with contextlib.suppress(Exception):
-                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-            return super().server_bind()
-def socketserver(directory,
-                port=80,
-                bind='127.0.0.1',
-                cgi=False
-                ):
-        """Run an HTTP server on port 8000 (or the port argument).
-        Args:
-            server_class (_type_, optional): Class of server. Defaults to DualStackServer.
-            handler_class (_type_, optional): Class of handler. Defaults to SimpleHTTPRequestHandler.
-            port (int, optional): Specify alternate port. Defaults to 8000.
-            bind (str, optional): Specify alternate bind address. Defaults to '127.0.0.1'.
-            cgi (bool, optional): Run as CGI Server. Defaults to False.
-            directory (_type_, optional): Specify alternative directory. Defaults to os.getcwd().
-        """
 
-        if cgi:
-            SimpleHTTPRequestHandler = partial(CGIHTTPRequestHandler, directory=directory)
-        else:
-            SimpleHTTPRequestHandler = partial(SimpleHTTPRequestHandler, directory=directory)
-        with DualStackServer((bind, port), SimpleHTTPRequestHandler) as httpd:
-            print(
-                f"Serving HTTP on {bind} port {port} "
-                f"(http://{bind}:{port}/) ..."
-            )
-            httpd.service_actions()
 
 
 
 class doDB:
     def __init__(self,
-                 path=".local/pyDB/db",
                  defaultDataBaseName="PyDB",
                  DMS=-1,
                  AMC=-1,
@@ -92,7 +61,9 @@ class doDB:
                  CGI=True
                  ):
         #Const
-        self.__CF__=CF           #config file
+        self.__CF__=CF
+                  #config file
+        path=".local/"+wlog.config["project"]+"/datebase"
         DefaultJSONConfig={
             "Global":{
                 "ConstDataBase":{
@@ -104,17 +75,6 @@ class doDB:
                 "Count":{
                     "DataBase":[defaultDataBaseName],
                     "DBC":1
-                    },
-                "LogConfig":{
-                    "useFile":True,
-                    "fileName":".local/pyDB/log/",
-                    "showLevel":logging.DEBUG
-                    },
-                "SocketServer":{
-                    "useSocket":useSocket,
-                    "adders":adders,
-                    "port":port,
-                    "CGI":CGI
                     }
                 },
                 "disableWarning":False
@@ -122,7 +82,7 @@ class doDB:
         self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":time.time(),
-                "U":"root"
+                "U":os.getlogin()
                 }
         self.commit_lock=False
         self.commitThingD={}    #Code & Arg
@@ -132,12 +92,6 @@ class doDB:
         try:
             open(self.__CF__,"r").close()
             self.JSONC=json.load(open(self.__CF__,"r"))
-#             logging.basicConfig(filename=self.JSONC["Global"]['LogConfig']['fileName']+str(time.time())+".log",
-#                                 filemode="w+",
-#                                 level=self.JSONC["Global"]['LogConfig']["showLevel"],
-#                                 stream=logging.StreamHandler(),
-#
-#                                 )
             self.__PATH__=self.JSONC['Global']['ConstDataBase']["RPATH"]
             self.__DDBN__=self.JSONC['Global']['ConstDataBase']["DDBN"]    #This is default database
             self.__DB_MAX_SIZE__=self.JSONC['Global']['ConstDataBase']["DMS"] #Set DataBase s' max count.-1 is not max
@@ -153,19 +107,10 @@ class doDB:
             except Exception as e:
                 self.RaiseError.append(str(e))
             try:
-                os.mkdir(".local/pyDB")
-                os.mkdir(".config/pyDB")
-                os.mkdir(".local/pyDB/db")
-                os.mkdir(".local/pyDB/log")
+                os.mkdir(".local/"+wlog.config["project"]+"/datebase")
             except FileExistsError:
                 pass
             self.JSONC=DefaultJSONConfig
-            # logging.basicConfig(filename=self.JSONC["Global"]['LogConfig']['fileName']+str(time.time())+".log",
-            #                     filemode="w+",
-            #                     level=self.JSONC["Global"]['LogConfig']["showLevel"],
-            #                     stream=logging.StreamHandler(),
-            #                     format="[%(asctime)s][%(levelname)s]%(filename)s{%(lineno)d}(%(funcName)s):%(message)s"
-            #                     )
             logger.info("Not Found DataBase")
             logger.info("Make DataBase and Init...")
             self.__PATH__=path
@@ -177,18 +122,12 @@ class doDB:
             self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":str(time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime())),
-                "U":"root"
+                "U":os.getlogin()
                 }
             self.__DBNL__=[self.__DDBN__]
             self.__EDBC__={self.__DDBN__:self.__ADB_MAX_C}
             self.RaiseError.append(FileNotFoundError)
             json.dump(DefaultJSONConfig,open(self.__CF__,"w+"))
-        if self.JSONC["Global"]['LogConfig']['useFile']:#TO DO
-            pass
-        else:
-            logging.INFO("Do you want to close?")
-            logging.INFO("This is TODO!")
-        logger.debug(self.JSONC["Global"]['LogConfig']['fileName']+str(str(time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime())))+".log")
         self.disableWarning=self.JSONC["disableWarning"]
         if self.disableWarning:
             logger.warning("Disable all warning")
@@ -197,7 +136,7 @@ class doDB:
         self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":str(time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime())),
-                "U":"root"
+                "U":os.getlogin()
                 }
         return 0
     def enableTask(self):
@@ -206,21 +145,6 @@ class doDB:
 
     def disableAutoCommit():    # If you know you do what,else don't get this function
         pass
-    def socketFile(self): #If you know you do what,don't use this,It is todo.You want use,edit socketserver()
-        if self.disableWarning!=True:
-            logger.warning("If you know you will do what,else don't use doDB.socketFile() !")
-        else:
-            logger.info("Get doDB.scketFile()")
-        try:
-            if self.JSONC["Global"]["SocketServer"]["useSocket"]:
-                socketserver(directory=self.JSONC["Global"]["ConstDataBase"]["RPATH"],
-                            port=self.JSONC["Global"]["SocketServer"]["port"],
-                            bind=self.JSONC["Global"]["SocketServer"]["adders"],
-                            cgi=self.JSONC["Global"]["SocketServer"]["CGI"]
-                            )
-        except KeyboardInterrupt:
-            logger.debug("socket server stop")
-            return 0
     def updateDNL(self):
         return self.initDNL()
 
