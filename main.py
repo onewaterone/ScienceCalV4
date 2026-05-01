@@ -19,6 +19,7 @@ import math
 import ptype
 import os
 import wlog
+import pydb
 
 # to do : Add Var
 #Var can use replace srting in doDB.shell and doDB.loop s' start part
@@ -58,7 +59,9 @@ class cal:
         self.rest=False
         return None
 
-        
+    def initDatebase(self):
+        self.dataobj=pydb.doDB()
+
     def isNumber(self,data,maxl=1):
         try:
             float(str(data))
