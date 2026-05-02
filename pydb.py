@@ -20,29 +20,19 @@ logging=wlog.logging
 
 
 
-try:
-    JPS=json.load(open(".config/pyDB/pydb.json","r"))
-except FileNotFoundError:
-    JPS={
-            "Global":{
-                "LogConfig":{
-                    "useFile":True,
-                    "fileName":".local/pyDB/log/",
-                    "showLevel":logging.DEBUG
-                    }
-                }
-            }
-    
 logger=wlog.logger
 
 # Init fsboot
 def fsboot():
+    logger.debug("Init fsboot...")
     try:
-        os.mkdir(".local/") 
+        os.mkdir(".local/"+wlog.config["project"]+"/database")
+    except FileExistsError:
+        pass
+    
 
  
 
-ServerStop=Exception("The Server is stop")
 
 
 
@@ -51,19 +41,17 @@ ServerStop=Exception("The Server is stop")
 
 class doDB:
     def __init__(self,
-                 defaultDataBaseName="PyDB",
                  DMS=-1,
                  AMC=-1,
-                 CF=".config/pyDB/pydb.json",
-                 useSocket=True,
-                 adders="127.0.0.1",
-                 port=8000,
-                 CGI=True
                  ):
         #Const
+        logger.debug("Init Database")
+        fsboot()
+        defaultDataBaseName=wlog.config["project"]
+        CF=".config/"+wlog.config["project"]+"/"+wlog.config["project"]+".json"
         self.__CF__=CF
-                  #config file
-        path=".local/"+wlog.config["project"]+"/datebase"
+        #config file
+        path=".local/"+wlog.config["project"]+"/database/"
         DefaultJSONConfig={
             "Global":{
                 "ConstDataBase":{
@@ -102,19 +90,19 @@ class doDB:
 
         except FileNotFoundError:
             try:
-                os.mkdir(".local")
                 os.mkdir(".config")
-            except Exception as e:
+            except FileExistsError as e:
                 self.RaiseError.append(str(e))
             try:
-                os.mkdir(".local/"+wlog.config["project"]+"/datebase")
+                os.mkdir(".config/"+wlog.config["project"])
             except FileExistsError:
                 pass
+
             self.JSONC=DefaultJSONConfig
             logger.info("Not Found DataBase")
             logger.info("Make DataBase and Init...")
             self.__PATH__=path
-            self.__DDBN__="PyDB"     #This is default database
+            self.__DDBN__=wlog.config["project"]     #This is default database
             self.__DB_MAX_SIZE__=DMS #Set DataBase s' max count.-1 is not max
             self.__ADB_MAX_C=AMC     #once DataBase s' max cont -1 is not max
             self.__CF__=CF           #config file
@@ -174,7 +162,7 @@ class doDB:
         #init
         #add data to ram
         try:
-            os.mkdir(".local/pyDB/db")
+            os.mkdir(".local/"+wlog.config["project"]+"/database")
         except FileExistsError:
             pass
         if self.commit_lock:    #to do
@@ -270,7 +258,7 @@ class doDB:
             self.JSONC['Global']['Count']['DBC']=self.JSONC['Global']['Count']['DBC']-1
             self.updateDNL()
             try:
-                os.mkdir(".local/pyDB/db")
+                os.mkdir(".local/"+wlog.config["project"]+"/database")
             except FileExistsError:
                 return 0
         return 0
@@ -311,17 +299,13 @@ def exmple():
     db.AddIndex("DB","1")
     db.ChangeIndex("DB","1","124")
     uuid=db.ReadIndex("DB","1")
-    db.RemoveIndex("DB","1")
-    db.RemoveDataBase("DB")
+    #db.RemoveIndex("DB","1")
+    #db.RemoveDataBase("DB")
     db.commit()
     gt=db.uuidWorkOut[uuid]
     logger.info("Get Data '1': "+gt["Var"])
     logger.info("Get Time '1': "+gt["T"])
     logger.info("Get User '1': "+gt["U"])
-exmple()
-
-
-
 
 
 
