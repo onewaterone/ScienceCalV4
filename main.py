@@ -1,5 +1,5 @@
-#  <one line to give the program's name and a brief idea of what it does.>
-#     Copyright (C) <year>  <name of author>
+#  ScienceCalV4 - A simple scientific calculator with variable support and code execution mode.
+#     Copyright (C) 2026  7676686(wangcang2025@outlook.com)
 
 #     This program is free software: you can redistribute it and/or modify
 #     it under the terms of the GNU General Public License as published by
@@ -57,10 +57,10 @@ class cal:
         self.codelist=[]
         self.filename=filename
         self.rest=False
+        self.dataobj=pydb.doDB()
+        self.dataobj.CrateDataBase("CalHistory")
         return None
 
-    def initDatebase(self):
-        self.dataobj=pydb.doDB()
 
     def isNumber(self,data,maxl=1):
         try:
@@ -261,6 +261,7 @@ class cal:
                 self.get_code.append(lget_code[i].strip())
             logger.debug(self.get_code)
     def shell(self,inps:str):
+        self.dataobj.ChangeIndex("CalHistory",str(len(os.listdir(self.dataobj.getPath()+"CalHistory"))),inps)
         if inps is None:
             raise ValueError("No input provided")
         inps = inps.strip()
