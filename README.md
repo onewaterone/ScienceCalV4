@@ -148,16 +148,18 @@ $toc example.scal
 项目没有第三方运行时依赖，可以使用下面的输入进行最小冒烟测试：
 
 ```bash
-printf '2+3\n10>4\n2^3\n3<27\nexit\n' | uv run python main.py
+uv run main.py action
 ```
 
 预期最后分别输出：
 
 ```text
-5.0
+4.0
 6.0
 8.0
 3.0
+81.0
+72.5
 ```
 
 ## 已知限制

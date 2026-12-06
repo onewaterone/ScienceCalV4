@@ -26,8 +26,6 @@ import pydb
 
 
 logger=wlog.logger   # load WLOG
-ch=wlog.ch
-fh=wlog.fh
 logging=wlog.logging
 
 
@@ -313,6 +311,7 @@ class cal:
         self.codelist.append(inp)
         return result
     def loop(self,Debugmode=False):
+        logger.info(self.mode)
         if self.mode==code:
             self.get_code=[]
             lget_code=open(self.filename,"r+").readlines()
@@ -320,9 +319,19 @@ class cal:
                 self.get_code.append(lget_code[i].lstrip())
             logger.debug(self.get_code)
         if Debugmode:
-            ch.setLevel(logging.DEBUG)
+            wlog.ch.setLevel(logging.DEBUG)
         else:
-            ch.setLevel(logging.INFO)
+            wlog.ch.setLevel(logging.INFO)
+        if self.mode=='Action':
+            #+3\n10>4\n2^3\n3<27\nexit\n
+            logger.info("Work out:"+str(self.shell("1+3")))
+            logger.info("Work out:"+str(self.shell("10>4")))
+            logger.info("Work out:"+str(self.shell("2^3")))
+            logger.info("Work out:"+str(self.shell("3<27")))
+            logger.info("Work out:"+str(self.shell("3*27")))
+            logger.info("Work out:"+str(self.shell("3*27>6/12+1+-9")))
+            logger.info("Work out:"+str(self.shell("exit")))
+            return 0
         while True:
             logger.debug("Mode : "+str(self.mode))
             logger.debug("CPU Count: "+str(self.cpuCount))
@@ -359,6 +368,7 @@ def main(obj,DebugMode=False,VerDebug=False):
     while True:
         if VerDebug and DebugMode:
             obj.loop(DebugMode)
+            return 0
         else:
             try:
                 obj.loop(DebugMode)
@@ -366,6 +376,10 @@ def main(obj,DebugMode=False,VerDebug=False):
                 logger.critical(e)
                 continue
 
-ca=cal()
 
+import sys
+if len(sys.argv)>=2 and sys.argv[1]=="action":
+    ca=cal(mode="Action")
+else:
+    ca=cal()
 main(ca,DebugMode=False,VerDebug=False)

@@ -34,7 +34,6 @@ if len(sys.argv)>=2:
     if sys.argv[1]=="action":
         Action=True
         logger.info("Action")
-        exit(0)
 
 def getUser():
     if not Action:
