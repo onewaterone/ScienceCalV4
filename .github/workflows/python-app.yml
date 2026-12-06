@@ -35,4 +35,4 @@ jobs:
 
     - name: Test with pytest
       run: |
-        printf '2+3\n10>4\n2^3\n3<27\nexit\n' | uv run python main.py
+        printf '2+3\n10>4\n2^3\n3<27\nexit\n' | uv run python main.py action

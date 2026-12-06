@@ -30,10 +30,10 @@ def fsboot():
         pass
 
 Action=False
-if len(sys.argv)>=1:
+if len(sys.argv)>=2:
     if sys.argv[1]=="action":
         Action=True
-        logger.info("fsboot done")
+        logger.info("Action")
         exit(0)
 
 def getUser():
