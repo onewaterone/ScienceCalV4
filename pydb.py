@@ -19,7 +19,6 @@ import sys
 logging=wlog.logging
 
 
-
 logger=wlog.logger
 
 # Init fsboot
@@ -29,13 +28,19 @@ def fsboot():
         os.mkdir(".local/"+wlog.config["project"]+"/database")
     except FileExistsError:
         pass
-    
 
- 
+Action=False
+if len(sys.argv)>=1:
+    if sys.argv[1]=="action":
+        Action=True
+        logger.info("fsboot done")
+        exit(0)
 
-
-
-
+def getUser():
+    if not Action:
+        return os.getlogin()
+    else:
+        return "Action"
 
 
 
@@ -70,7 +75,7 @@ class doDB:
         self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":time.time(),
-                "U":os.getlogin()
+                "U":getUser()
                 }
         self.commit_lock=False
         self.commitThingD={}    #Code & Arg
@@ -110,7 +115,7 @@ class doDB:
             self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":str(time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime())),
-                "U":os.getlogin()
+                "U":getUser()
                 }
             self.__DBNL__=[self.__DDBN__]
             self.__EDBC__={self.__DDBN__:self.__ADB_MAX_C}
@@ -121,10 +126,11 @@ class doDB:
             logger.warning("Disable all warning")
         return None
     def initDNL(self):
+
         self.DNL={       #dataBaseNewIndexDefaultData
                 "Var":0,
                 "T":str(time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime())),
-                "U":os.getlogin()
+                "U":getUser()
                 }
         return 0
     def enableTask(self):
