@@ -252,7 +252,7 @@ class cal:
             apply_operator(INT, op)
         for op in ('*', '/'):
             apply_operator(INT, op)
-        for op in ('+', '>'):
+        for op in ('>', '+'):
             apply_operator(INT, op)
         if len(INT) == 1:
             return [self._get_value(INT[0])]
