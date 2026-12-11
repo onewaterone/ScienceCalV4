@@ -252,7 +252,8 @@ class cal:
             apply_operator(INT, op)
         for op in ('*', '/'):
             apply_operator(INT, op)
-        for op in ('>', '+'):
+        for op in ('>', '+'):   # 注意：这里的加减顺序是先减后加。如果用先加后减在使用uv run main.py action测试时会出现错误，如计算3*27>6/12+1+-9时，输出88.5
+            #It is a fuck bug.
             apply_operator(INT, op)
         if len(INT) == 1:
             return [self._get_value(INT[0])]
